@@ -67,6 +67,12 @@ function meFindSequence(proj, name) {
 }
 
 var ME_TICKS = 254016000000; // 1 秒の ticks
+/*
+ * テンプレート（.mogrt）を importMGT で置くか。Premiere 27.0 では、Premiere で書き出した .mogrt を importMGT で
+ * 置くと、テンプレートの中のテキストを読み込むところ（TextDocument::Create）で Premiere ごと落ちたので、いまは使わない
+ * （字幕は字幕トラックにする）。
+ */
+var ME_USE_MOGRT = false;
 var ME_TEXT_RE = /"textEditValue"\s*:\s*"(?:[^"\\]|\\.)*"/;
 var ME_TEXT_NAMES = { "Source Text": 1, "ソーステキスト": 1, "Text": 1, "テキスト": 1 };
 
@@ -290,7 +296,7 @@ function meMakeProject(projectPath, xmlPath, srtPath, sequenceName, texts) {
 
         var note = "";
         var capsDone = false;
-        if (texts && texts.length) {
+        if (ME_USE_MOGRT && texts && texts.length) {
             proj.openSequence(seq.sequenceID);
             try {
                 var added = meAddTexts(seq, texts);
