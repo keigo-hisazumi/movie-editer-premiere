@@ -1,0 +1,11 @@
+{
+  "name": "movie-editer-premiere",
+  "private": true,
+  "version": "0.1.0",
+  "description": "movie-editer の Premiere Pro 拡張パネル（書き出した XML と字幕からプロジェクトを作る）",
+  "scripts": {
+    "lint": "node scripts/check.mjs",
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/check.mjs"
+  }
+}

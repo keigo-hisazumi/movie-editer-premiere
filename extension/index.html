@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>movie-editer</title>
+  <style>
+    :root {
+      --bg: #232323;
+      --fg: #d6d6d6;
+      --muted: #8a8a8a;
+      --ok: #7cc47f;
+      --err: #ff7b72;
+      --busy: #e3b341;
+      --line: #3a3a3a;
+    }
+    body {
+      margin: 0;
+      padding: 10px 12px;
+      background: var(--bg);
+      color: var(--fg);
+      font: 12px/1.5 -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    }
+    h1 { font-size: 13px; margin: 0 0 6px; }
+    p.note { color: var(--muted); margin: 0 0 8px; }
+    label { display: block; color: var(--muted); margin-bottom: 2px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      background: #1a1a1a;
+      color: var(--fg);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 3px 6px;
+      font: inherit;
+    }
+    #state { margin: 8px 0; padding: 4px 0; border-bottom: 1px solid var(--line); }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+    .busy { color: var(--busy); }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { padding: 2px 0; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <h1>movie-editer</h1>
+  <p class="note">studio で「書き出し」を押すと、ここがプロジェクト（.prproj）を作ります。Premiere を起動すると裏で動き出します。</p>
+  <label for="serve">serve の URL</label>
+  <input id="serve" type="text" spellcheck="false">
+  <div id="state">準備中…</div>
+  <ul id="log"></ul>
+  <script src="./lib/jobs.js"></script>
+  <script src="./panel.js"></script>
+</body>
+</html>
