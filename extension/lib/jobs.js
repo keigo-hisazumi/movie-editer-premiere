@@ -12,6 +12,16 @@
     return JSON.stringify(String(s)).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   }
 
+  /* 依頼の texts（ショートの字幕・画面の文字）を ExtendScript の配列にする（JSON は ES3 でも読める） */
+  function textsLiteral(texts) {
+    var out = (Array.isArray(texts) ? texts : []).filter(function (t) {
+      return t && typeof t.text === 'string' && isFinite(t.start) && isFinite(t.end);
+    }).map(function (t) {
+      return { kind: String(t.kind || ''), template: String(t.template || ''), text: t.text, start: Number(t.start), end: Number(t.end) };
+    });
+    return JSON.stringify(out).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  }
+
   /* 依頼から meMakeProject(...) の呼び出しを作る */
   function buildCall(job) {
     var keys = ['project', 'xml', 'srt', 'sequence'];
@@ -20,7 +30,7 @@
         throw new Error('依頼に ' + keys[i] + ' がありません');
       }
     }
-    return 'meMakeProject(' + keys.map(function (k) { return literal(job[k]); }).join(', ') + ')';
+    return 'meMakeProject(' + keys.map(function (k) { return literal(job[k]); }).join(', ') + ', ' + textsLiteral(job.texts) + ')';
   }
 
   /* host.jsx の戻り値（「OK<TAB>…」「ERR<TAB>…」）を {status, message} に */

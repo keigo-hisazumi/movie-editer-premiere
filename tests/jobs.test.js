@@ -19,7 +19,25 @@ test('buildCall は ExtendScript の呼び出しを作る（日本語・引用�
   const call = jobs.buildCall(odd);
   let got;
   vm.runInNewContext(call, { meMakeProject: (...a) => { got = a; } });
-  assert.deepEqual(got, [odd.project, odd.xml, odd.srt, odd.sequence]);
+  assert.deepEqual(got.slice(0, 4), [odd.project, odd.xml, odd.srt, odd.sequence]);
+  assert.equal(JSON.stringify(got[4]), "[]");
+  assert.ok(!call.includes('\u2028'));
+});
+
+test('buildCall はショートの字幕・画面の文字（texts）を配列で渡す（おかしな項目は除く）', () => {
+  const texts = [
+    { kind: 'caption', template: '/t/caption.mogrt', text: '焼きそば！"\u2028', start: 0, end: 1.2, extra: 1 },
+    { kind: 'heading', template: '', text: '見出し', start: 0, end: 41.27 },
+    { kind: 'bad', text: 3, start: 0, end: 1 },
+    null,
+  ];
+  const call = jobs.buildCall({ ...job, texts });
+  let got;
+  vm.runInNewContext(call, { meMakeProject: (...a) => { got = a; } });
+  assert.deepEqual(JSON.parse(JSON.stringify(got[4])), [
+    { kind: 'caption', template: '/t/caption.mogrt', text: '焼きそば！"\u2028', start: 0, end: 1.2 },
+    { kind: 'heading', template: '', text: '見出し', start: 0, end: 41.27 },
+  ]);
   assert.ok(!call.includes('\u2028'));
 });
 
