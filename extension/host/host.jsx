@@ -77,10 +77,11 @@ function meMakeProject(projectPath, xmlPath, srtPath, sequenceName) {
             }
             return "OK\t同じ版のプロジェクトが既にあるので、開きました: " + projFile.name;
         }
-        if (!app.newProject(projFile.fsName)) {
+        app.newProject(projFile.fsName); // 戻り値は版によって違うので、できたプロジェクトを探して確かめる
+        var proj = meFindProject(projFile.fsName);
+        if (!proj) {
             return "ERR\tプロジェクトを作れませんでした: " + projFile.fsName;
         }
-        var proj = meFindProject(projFile.fsName) || app.project;
 
         proj.importFiles([meFsName(xmlPath)], true, proj.rootItem, false);
         if (proj.sequences.numSequences === 0) {
