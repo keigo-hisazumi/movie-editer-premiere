@@ -4,7 +4,7 @@
  * meMakeProject：書き出した XML（カット）と srt（字幕）から、新しいプロジェクトを作って保存する。
  *   1. app.newProject で .prproj を作る（既にあれば作らずに開くだけ。人が仕上げたものを上書きしない）
  *   2. XML を読み込む（FCP7 XML はシーケンスとして読み込まれる。映像は元動画、音声は処理済みの声）
- *   3. srt を読み込み、シーケンスに字幕トラック（サブタイトル）を作る
+ *   3. srt を読み込み、シーケンスに字幕トラック（サブタイトル）を作る（srt が空なら作らない。ショートは字幕を画像で XML に入れる）
  *   4. シーケンスを開いて保存する
  *
  * 戻り値は「OK<TAB>メッセージ」か「ERR<TAB>メッセージ」の文字列（ExtendScript には JSON が無いため）。
@@ -105,9 +105,9 @@ function meMakeProject(projectPath, xmlPath, srtPath, sequenceName) {
                     note = "（字幕トラックを作れませんでした。srt はプロジェクトに入っています）";
                 }
             }
-        } else {
+        } else if (srtPath) {
             note = "（字幕の srt がありません）";
-        }
+        } // srt を渡さない依頼（ショート。字幕は画像として XML に入っている）は字幕トラックを作らない
 
         proj.openSequence(seq.sequenceID);
         proj.save();
