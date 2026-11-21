@@ -52,9 +52,13 @@
       var url = new URL(serveUrl() + path);
       var data = body === undefined ? null : Buffer.from(JSON.stringify(body), 'utf8');
       var mod = url.protocol === 'https:' ? https : http;
-      var req = mod.request(url, {
+      // Premiere の中の Node は古く、request(url, options, cb) の形を受けないので、options だけで渡す
+      var req = mod.request({
+        protocol: url.protocol,
+        hostname: url.hostname,
+        port: url.port || (url.protocol === 'https:' ? 443 : 80),
+        path: url.pathname + url.search,
         method: method,
-        timeout: 10000,
         headers: data ? { 'Content-Type': 'application/json', 'Content-Length': data.length } : {},
       }, function (res) {
         var chunks = [];
@@ -74,7 +78,10 @@
           }
         });
       });
-      req.on('timeout', function () { req.destroy(new Error('時間切れ')); });
+      req.setTimeout(10000, function () {
+        req.abort();
+        reject(new Error('時間切れ'));
+      });
       req.on('error', reject);
       if (data) req.write(data);
       req.end();
