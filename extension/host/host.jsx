@@ -262,15 +262,21 @@ function meMakeProject(projectPath, xmlPath, srtPath, sequenceName, texts) {
             return "ERR\tXML が見つかりません: " + xmlPath + "（Premiere と serve が別のパソコンでは使えません）";
         }
         var projFile = new File(projectPath);
+        var proj = null;
         if (projFile.exists) {
-            var opened = meFindProject(projectPath);
-            if (!opened) {
+            proj = meFindProject(projectPath);
+            if (!proj) {
                 app.openDocument(projFile.fsName, true, true, true);
+                proj = meFindProject(projectPath);
             }
-            return "OK\t同じ版のプロジェクトが既にあるので、開きました: " + projFile.name;
+            if (!proj || proj.sequences.numSequences > 0) {
+                return "OK\t同じ版のプロジェクトが既にあるので、開きました: " + projFile.name;
+            }
+            // シーケンスの無いプロジェクト（前に途中で失敗したもの）は、そのまま作り直す
+        } else {
+            app.newProject(projFile.fsName); // 戻り値は版によって違うので、できたプロジェクトを探して確かめる
+            proj = meFindProject(projFile.fsName);
         }
-        app.newProject(projFile.fsName); // 戻り値は版によって違うので、できたプロジェクトを探して確かめる
-        var proj = meFindProject(projFile.fsName);
         if (!proj) {
             return "ERR\tプロジェクトを作れませんでした: " + projFile.fsName;
         }
@@ -280,15 +286,21 @@ function meMakeProject(projectPath, xmlPath, srtPath, sequenceName, texts) {
             return "ERR\tXML を読み込めませんでした（シーケンスができていません）: " + xmlPath;
         }
         var seq = meFindSequence(proj, sequenceName);
+        proj.save(); // この後で失敗しても、シーケンスの入ったプロジェクトは残す
 
         var note = "";
         var capsDone = false;
         if (texts && texts.length) {
             proj.openSequence(seq.sequenceID);
-            var added = meAddTexts(seq, texts);
-            capsDone = added.captions;
-            note += "（テキスト " + added.placed + " 個をテンプレートから入れました" +
-                (added.notes.length ? "。" + added.notes.join("。") : "") + "）";
+            try {
+                var added = meAddTexts(seq, texts);
+                capsDone = added.captions;
+                note += "（テキスト " + added.placed + " 個をテンプレートから入れました" +
+                    (added.notes.length ? "。" + added.notes.join("。") : "") + "）";
+            } catch (te) {
+                note += "（テンプレートのテキストを入れる途中で失敗しました: " + te.toString() +
+                    (te.line ? "（host.jsx " + te.line + " 行目）" : "") + "）";
+            }
         }
         if (capsDone) {
             // 字幕はテンプレートで入れたので、字幕トラックは作らない
