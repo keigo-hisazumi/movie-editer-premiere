@@ -2,6 +2,8 @@
  * Premiere Pro の中で動く ExtendScript（ES3）。パネル（panel.js）が evalScript で呼ぶ。
  *
  * meMakeProject：書き出した XML（カット）と srt（字幕）から、新しいプロジェクトを作って保存する。
+ *   0. 前の版のプロジェクト（serve が消したもの。依頼の close）が開いたままなら、保存せずに閉じる
+ *      （開いたままだと、保存・自動保存でまたファイルができるため）
  *   1. app.newProject で .prproj を作る（既にあれば作らずに開くだけ。人が仕上げたものを上書きしない。
  *      ただしシーケンスの無い空のプロジェクトは、前の失敗の残りなので作り直す）
  *   2. XML を読み込む（FCP7 XML はシーケンスとして読み込まれる。映像は元動画、音声は処理済みの声）。読み込んだらすぐ保存する
@@ -168,8 +170,30 @@ function meRemoveAudioOf(seq, item) {
     }
 }
 
-function meMakeProject(projectPath, xmlPath, srtPath, sequenceName, overlayPath, heading) {
+/* 前の版のプロジェクト（改行で区切ったパス）が開いていれば、保存せずに閉じる。閉じた数を返す */
+function meCloseProjects(paths) {
+    var n = 0;
+    var list = paths ? String(paths).split("\n") : [];
+    for (var i = 0; i < list.length; i++) {
+        if (!list[i]) {
+            continue;
+        }
+        var p = meFindProject(list[i]);
+        if (p) {
+            try {
+                p.closeDocument(0, 0); // 保存しない・確かめない
+                n++;
+            } catch (e) {
+                // 閉じられなければそのまま（人が閉じる）
+            }
+        }
+    }
+    return n;
+}
+
+function meMakeProject(projectPath, xmlPath, srtPath, sequenceName, overlayPath, heading, closePaths) {
     try {
+        var closed = meCloseProjects(closePaths);
         if (!new File(xmlPath).exists) {
             return "ERR\tXML が見つかりません: " + xmlPath + "（Premiere と serve が別のパソコンでは使えません）";
         }
@@ -238,6 +262,9 @@ function meMakeProject(projectPath, xmlPath, srtPath, sequenceName, overlayPath,
 
         proj.openSequence(seq.sequenceID);
         proj.save();
+        if (closed) {
+            note += "（開いていた前の版のプロジェクトを " + closed + " 個閉じました）";
+        }
         return "OK\tプロジェクトを作りました: " + projFile.name + note;
     } catch (e) {
         return "ERR\t" + e.toString() + (e.line ? "（host.jsx " + e.line + " 行目）" : "");

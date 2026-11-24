@@ -20,7 +20,7 @@ test('buildCall は ExtendScript の呼び出しを作る（日本語・引用�
   let got;
   vm.runInNewContext(call, { meMakeProject: (...a) => { got = a; } });
   assert.deepEqual(got.slice(0, 4), [odd.project, odd.xml, odd.srt, odd.sequence]);
-  assert.deepEqual(got.slice(4), ['', '']);
+  assert.deepEqual(got.slice(4), ['', '', '']);
   assert.ok(!call.includes('\u2028'));
 });
 
@@ -28,8 +28,15 @@ test('buildCall はショートの画面の文字の型（overlay）と見出し
   const call = jobs.buildCall({ ...job, overlay: '/out/_premiere/overlay.prproj', heading: '焼きそば"\u2028事件' });
   let got;
   vm.runInNewContext(call, { meMakeProject: (...a) => { got = a; } });
-  assert.deepEqual(got.slice(4), ['/out/_premiere/overlay.prproj', '焼きそば"\u2028事件']);
+  assert.deepEqual(got.slice(4), ['/out/_premiere/overlay.prproj', '焼きそば"\u2028事件', '']);
   assert.ok(!call.includes('\u2028'));
+});
+
+test('buildCall は前の版のプロジェクト（close）を改行で区切って渡す', () => {
+  const call = jobs.buildCall({ ...job, close: ['/out/a_short_r0001.prproj', '', 3, '/out/a_short_r0002.prproj'] });
+  let got;
+  vm.runInNewContext(call, { meMakeProject: (...a) => { got = a; } });
+  assert.equal(got[6], '/out/a_short_r0001.prproj\n/out/a_short_r0002.prproj');
 });
 
 test('buildCall は欠けた依頼を断る（srt は空でもよい）', () => {
