@@ -20,7 +20,9 @@
         throw new Error('依頼に ' + keys[i] + ' がありません');
       }
     }
-    var extra = [job.overlay || '', job.heading || '']; // ショートだけ：画面の文字の型と見出し
+    // ショートだけ：画面の文字の型と見出し、前の版のプロジェクト（開いていれば閉じる。改行で区切る）
+    var close = Array.isArray(job.close) ? job.close.filter(function (x) { return typeof x === 'string' && x; }) : [];
+    var extra = [job.overlay || '', job.heading || '', close.join('\n')];
     return 'meMakeProject(' + keys.map(function (k) { return literal(job[k]); }).concat(extra.map(literal)).join(', ') + ')';
   }
 
