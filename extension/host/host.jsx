@@ -191,7 +191,11 @@ function meCloseProjects(paths) {
     return n;
 }
 
-function meMakeProject(projectPath, xmlPath, srtPath, sequenceName, overlayPath, heading, closePaths) {
+/*
+ * closeAfter が "1" なら、作り終えて保存したプロジェクトを閉じ、「OKC」で返す（serve が .prproj に字幕のスタイルを書き込み、
+ * パネルが meOpenProject で開き直す。開いたままだと、書き込んだものを Premiere の保存が上書きするため）
+ */
+function meMakeProject(projectPath, xmlPath, srtPath, sequenceName, overlayPath, heading, closePaths, closeAfter) {
     try {
         var closed = meCloseProjects(closePaths);
         if (!new File(xmlPath).exists) {
@@ -265,9 +269,33 @@ function meMakeProject(projectPath, xmlPath, srtPath, sequenceName, overlayPath,
         if (closed) {
             note += "（開いていた前の版のプロジェクトを " + closed + " 個閉じました）";
         }
+        if (closeAfter === "1") {
+            try {
+                proj.closeDocument(0, 0); // 保存は済んでいる。確かめない
+                return "OKC\tプロジェクトを作りました: " + projFile.name + note;
+            } catch (ce) {
+                note += "（字幕のスタイルを書き込むためにプロジェクトを閉じられませんでした）";
+            }
+        }
         return "OK\tプロジェクトを作りました: " + projFile.name + note;
     } catch (e) {
         return "ERR\t" + e.toString() + (e.line ? "（host.jsx " + e.line + " 行目）" : "");
+    }
+}
+
+/* プロジェクトを開く（字幕のスタイルを書き込んだ後に開き直す） */
+function meOpenProject(projectPath) {
+    try {
+        var f = new File(projectPath);
+        if (!f.exists) {
+            return "ERR\tプロジェクトが見つかりません: " + projectPath;
+        }
+        if (!meFindProject(projectPath)) {
+            app.openDocument(f.fsName, true, true, true);
+        }
+        return "OK\t" + f.name;
+    } catch (e) {
+        return "ERR\t" + e.toString();
     }
 }
 

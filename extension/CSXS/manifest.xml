@@ -4,10 +4,10 @@
   serve（movie-editer）に依頼を取りに行き、書き出した XML と字幕から Premiere のプロジェクトを作る。
   ApplicationActivate で Premiere の起動と同時に裏で動き出す（パネルを閉じていても依頼を受ける）。
 -->
-<ExtensionManifest Version="9.0" ExtensionBundleId="com.keigohisazumi.movieediter" ExtensionBundleVersion="0.1.0"
+<ExtensionManifest Version="9.0" ExtensionBundleId="com.keigohisazumi.movieediter" ExtensionBundleVersion="0.2.0"
   ExtensionBundleName="movie-editer" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.keigohisazumi.movieediter.panel" Version="0.1.0" />
+    <Extension Id="com.keigohisazumi.movieediter.panel" Version="0.2.0" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

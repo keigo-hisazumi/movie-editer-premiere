@@ -22,7 +22,8 @@
     }
     // ショートだけ：画面の文字の型と見出し、前の版のプロジェクト（開いていれば閉じる。改行で区切る）
     var close = Array.isArray(job.close) ? job.close.filter(function (x) { return typeof x === 'string' && x; }) : [];
-    var extra = [job.overlay || '', job.heading || '', close.join('\n')];
+    // 字幕のスタイルを書き込む依頼（close_after）なら、作り終えたら閉じる
+    var extra = [job.overlay || '', job.heading || '', close.join('\n'), job.close_after === true ? '1' : ''];
     return 'meMakeProject(' + keys.map(function (k) { return literal(job[k]); }).concat(extra.map(literal)).join(', ') + ')';
   }
 
@@ -33,6 +34,7 @@
     var head = tab < 0 ? s : s.slice(0, tab);
     var message = tab < 0 ? '' : s.slice(tab + 1);
     if (head === 'OK') return { status: 'done', message: message };
+    if (head === 'OKC') return { status: 'done', message: message, closed: true }; // 作って閉じた
     if (head === 'ERR') return { status: 'error', message: message };
     // EvalScript error. など：ExtendScript が読み込めていない・例外
     return { status: 'error', message: s || 'Premiere から返事がありません（host.jsx が読み込めていない）' };
@@ -60,6 +62,11 @@
     return s;
   }
 
+  /* 開き直す呼び出し */
+  function openCall(job) {
+    return 'meOpenProject(' + literal(job.project) + ')';
+  }
+
   function resultPath(job) {
     return '/api/premiere/jobs/' + encodeURIComponent(job.video) + '/' + encodeURIComponent(String(job.topic));
   }
@@ -73,6 +80,7 @@
     pick: pick,
     normalizeServe: normalizeServe,
     resultPath: resultPath,
+    openCall: openCall,
   };
   // CEP の mixed context では window にも module があるので、両方に置く
   if (root) root.meJobs = api;

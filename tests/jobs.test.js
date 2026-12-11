@@ -20,7 +20,7 @@ test('buildCall は ExtendScript の呼び出しを作る（日本語・引用�
   let got;
   vm.runInNewContext(call, { meMakeProject: (...a) => { got = a; } });
   assert.deepEqual(got.slice(0, 4), [odd.project, odd.xml, odd.srt, odd.sequence]);
-  assert.deepEqual(got.slice(4), ['', '', '']);
+  assert.deepEqual(got.slice(4), ['', '', '', '']);
   assert.ok(!call.includes('\u2028'));
 });
 
@@ -28,7 +28,7 @@ test('buildCall はショートの画面の文字の型（overlay）と見出し
   const call = jobs.buildCall({ ...job, overlay: '/out/_premiere/overlay.prproj', heading: '焼きそば"\u2028事件' });
   let got;
   vm.runInNewContext(call, { meMakeProject: (...a) => { got = a; } });
-  assert.deepEqual(got.slice(4), ['/out/_premiere/overlay.prproj', '焼きそば"\u2028事件', '']);
+  assert.deepEqual(got.slice(4), ['/out/_premiere/overlay.prproj', '焼きそば"\u2028事件', '', '']);
   assert.ok(!call.includes('\u2028'));
 });
 
@@ -44,8 +44,23 @@ test('buildCall は欠けた依頼を断る（srt は空でもよい）', () => 
   assert.match(jobs.buildCall({ ...job, srt: '' }), /^meMakeProject\(/);
 });
 
+test('buildCall は字幕のスタイルを書き込む依頼（close_after）なら作り終えたら閉じるよう渡す', () => {
+  let got;
+  vm.runInNewContext(jobs.buildCall({ ...job, close_after: true }), { meMakeProject: (...a) => { got = a; } });
+  assert.equal(got[7], '1');
+  vm.runInNewContext(jobs.buildCall({ ...job, close_after: 'yes' }), { meMakeProject: (...a) => { got = a; } });
+  assert.equal(got[7], '');
+});
+
+test('openCall は開き直す呼び出しを作る', () => {
+  let got;
+  vm.runInNewContext(jobs.openCall({ ...job, project: '/a/"b".prproj' }), { meOpenProject: (p) => { got = p; } });
+  assert.equal(got, '/a/"b".prproj');
+});
+
 test('parseResult', () => {
   assert.deepEqual(jobs.parseResult('OK\tできました'), { status: 'done', message: 'できました' });
+  assert.deepEqual(jobs.parseResult('OKC\tできました'), { status: 'done', message: 'できました', closed: true });
   assert.deepEqual(jobs.parseResult('ERR\tだめ\tです'), { status: 'error', message: 'だめ\tです' });
   assert.equal(jobs.parseResult('EvalScript error.').status, 'error');
   assert.equal(jobs.parseResult(undefined).status, 'error');
