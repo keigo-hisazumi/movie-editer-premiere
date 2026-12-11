@@ -95,11 +95,9 @@
   }
 
   function report(job, result) {
-    return request('POST', jobs.resultPath(job), {
-      status: result.status,
-      message: result.message,
-      revision: job.revision,
-    });
+    var body = { status: result.status, message: result.message, revision: job.revision };
+    if (result.closed) body.closed = true; // 閉じたので serve が字幕のスタイルを書き込める
+    return request('POST', jobs.resultPath(job), body);
   }
 
   function make(job) {
@@ -114,7 +112,18 @@
         var result = jobs.parseResult(text);
         recent[jobs.key(job)] = Date.now();
         log(name + '：' + result.message, result.status === 'done' ? 'ok' : 'err');
-        return report(job, result);
+        return report(job, result).then(function (saved) {
+          if (!result.closed) return null;
+          // serve が字幕のスタイルを書き込んだ（書き込めなくても）ので開き直す
+          if (saved && saved.message) log(name + '：' + saved.message, 'ok');
+          return evalScript(jobs.openCall(job)).then(function (text) {
+            var r = jobs.parseResult(text);
+            if (r.status !== 'done') log(name + '：開き直せませんでした：' + r.message, 'err');
+          });
+        }, function (e) {
+          if (result.closed) evalScript(jobs.openCall(job)); // 書き戻せなくても開いておく
+          throw e;
+        });
       })
       .catch(function (e) {
         log(name + '：' + e.message, 'err');
