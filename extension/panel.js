@@ -94,8 +94,11 @@
     });
   }
 
+  var appVersion = ''; // Premiere の版（mePing で読む）。serve が .prproj の形を確かめた版か見るのに使う
+
   function report(job, result) {
     var body = { status: result.status, message: result.message, revision: job.revision };
+    if (appVersion) body.app_version = appVersion;
     if (result.closed) body.closed = true; // 閉じたので serve が字幕のスタイルを書き込める
     return request('POST', jobs.resultPath(job), body);
   }
@@ -166,7 +169,10 @@
 
   evalScript('mePing()').then(function (text) {
     var r = jobs.parseResult(text);
-    if (r.status === 'done') log('Premiere ' + r.message + ' で動いています');
+    if (r.status === 'done') {
+      appVersion = r.message;
+      log('Premiere ' + r.message + ' で動いています');
+    }
     else log('host.jsx を読み込めません：' + r.message, 'err');
   });
   poll();
