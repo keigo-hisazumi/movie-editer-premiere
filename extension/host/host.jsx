@@ -85,6 +85,7 @@ function meEnsureVideoTracks(seq, n) {
 
 /*
  * 画面の文字の型（overlay.prproj）を読み込み、その中のシーケンスを seq のいちばん上の新しいトラックに、頭から終わりまで重ねる。
+ * 型（「ベースフレーム」など）はショートより長く作ってあるので、重ねたらショートの終わりで切る。
  * テンプレート（.mogrt）の文字をスクリプトで書き換えると Premiere 27 では落ちる・壊れるので、型は人が作り、
  * 毎回変わる見出し1行目だけ人が直す。戻り値はメッセージに足す文
  */
@@ -106,6 +107,8 @@ function meAddOverlay(proj, seq, overlayPath) {
         return "（画面の文字の型 overlay.prproj にシーケンスが見つかりません）";
     }
     proj.openSequence(seq.sequenceID);
+    // ショートの終わりは型を重ねる前に読む（重ねた後の seq.end は型の終わりになり、切れなくなる）
+    var shortEnd = String(seq.end);
     var n = seq.videoTracks.numTracks;
     var track = n;
     if (!meEnsureVideoTracks(seq, n + 1)) {
@@ -117,18 +120,39 @@ function meAddOverlay(proj, seq, overlayPath) {
     } finally {
         meLockAudio(seq, false, locked);
     }
-    var clips = seq.videoTracks[track].clips;
-    if (clips.numItems) {
+    var trimmed = meTrimOverlay(seq.videoTracks[track], tpl.projectItem, shortEnd);
+    meRemoveAudioOf(seq, tpl.projectItem);
+    return "（画面の文字の型「" + tpl.name + "」を重ねました）" +
+        (trimmed ? "" : "（型をショートの終わりで切れませんでした。型の終わりを手で詰めてください）");
+}
+
+/*
+ * 重ねた型のクリップ（track の中で item を使うもの）を、ショートの終わり（ticks の文字列）で切る。
+ * 型がショートより短いときはそのまま。切れた（切る必要が無かった）ら true
+ */
+function meTrimOverlay(track, item, endTicks) {
+    var clips = track.clips;
+    var ok = true;
+    for (var i = 0; i < clips.numItems; i++) {
+        var c = clips[i];
+        if (!c.projectItem || c.projectItem.nodeId !== item.nodeId) {
+            continue;
+        }
+        if (Number(c.end.ticks) <= Number(endTicks)) {
+            continue;
+        }
         try {
             var end = new Time();
-            end.ticks = String(seq.end);
-            clips[clips.numItems - 1].end = end;
+            end.ticks = endTicks;
+            c.end = end;
         } catch (e) {
-            // 長さを変えられない版は型の長さのまま
+            // 長さを変えられない版
+        }
+        if (Number(c.end.ticks) > Number(endTicks)) {
+            ok = false;
         }
     }
-    meRemoveAudioOf(seq, tpl.projectItem);
-    return "（画面の文字の型「" + tpl.name + "」を重ねました）";
+    return ok;
 }
 
 /* 音声トラックをロックする（lock=false のときは、ロックしたトラック was だけ戻す）。ロックしたトラックの番号を返す */
