@@ -1,0 +1,86 @@
+# パネルを Releases の「最新版」に置く
+#
+# main への push（マージ）のたびに、extension/ の中身を zip にして、GitHub の Releases の「最新版」（タグ latest）に置き直す。
+# ME Hub の「準備」が panel.json を読んで、入っているパネルより新しければ「更新する」を出し、zip を入れる。
+# ダウンロードの URL はいつも同じ：
+#   https://github.com/<owner>/<repo>/releases/download/latest/movie-editer-premiere-panel.zip
+#   https://github.com/<owner>/<repo>/releases/download/latest/panel.json   … {version, sha256, commit, url}
+# 版は extension/CSXS/manifest.xml の ExtensionBundleVersion（パネルを変えたら上げる）。
+# 「最新版」はプレリリースにする（Release Drafter が前の版とみなさないように）。
+# PR では zip を作って中身を確かめるだけで、置かない。
+
+name: Release
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "extension/**"
+      - ".github/workflows/release.yml"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    name: パネルの zip
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Releases の「最新版」に置くため（main への push のときだけ使う）
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zip と panel.json を作る
+        shell: bash
+        run: |
+          version=$(sed -n 's/.*ExtensionBundleVersion="\([^"]*\)".*/\1/p' extension/CSXS/manifest.xml | head -1)
+          if [ -z "$version" ]; then
+            echo "manifest.xml に ExtensionBundleVersion がありません" >&2
+            exit 1
+          fi
+          # zip の中は extension/ の中身（CSXS/manifest.xml が zip の直下に来る形）
+          (cd extension && zip -qr -X ../movie-editer-premiere-panel.zip . -x '.*' -x '*/.*')
+          unzip -l movie-editer-premiere-panel.zip | grep -q ' CSXS/manifest.xml$'
+          sha=$(sha256sum movie-editer-premiere-panel.zip | cut -d' ' -f1)
+          jq -n --arg v "$version" --arg sha "$sha" --arg c "$GITHUB_SHA" \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/movie-editer-premiere-panel.zip" \
+            '{version: $v, sha256: $sha, commit: $c, url: $url}' > panel.json
+          cat panel.json
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Releases の「最新版」に置く
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # 「最新版」が無ければ作る（別の実行が同時に作ろうとして失敗しても、もう有ればよい）
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest --prerelease --title "最新版" --notes "準備中" --target "$GITHUB_SHA" \
+              || gh release view latest >/dev/null
+          fi
+          # タグ latest をこのコミットに付け替える
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          # zip を置いてから panel.json を置き直す（順番を逆にすると、まだ無いものを指す）
+          gh release upload latest movie-editer-premiere-panel.zip --clobber
+          gh release upload latest panel.json --clobber
+          short="${GITHUB_SHA:0:7}"
+          gh release edit latest --prerelease --title "最新版" --notes "$(cat <<NOTES
+          main の最新のコミット（[${short}](https://github.com/${GH_REPO}/commit/${GITHUB_SHA})）から自動で作ったパネル（版 ${VERSION}）です。main にマージするたびに置き直します。
+
+          - movie-editer-premiere-panel.zip：パネル（extension/ の中身）
+          - panel.json：版と zip の SHA-256（ME Hub の「準備」が読む）
+
+          ふつうは ME Hub の「準備」の「Premiere の拡張パネル」の「入れる」「更新する」で入れます。
+          NOTES
+          )"
