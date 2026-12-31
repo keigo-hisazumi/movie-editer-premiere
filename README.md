@@ -17,7 +17,7 @@ movie-editer で書き出したカットと字幕から、Premiere Pro のプロ
 
 ## 使い方
 
-1. Premiere Pro と movie-editer の serve（studio が起動するもの）を同じ Mac で動かす
+1. Premiere Pro と movie-editer の本体（serve。`shorts setup service` で常駐させたもの）を同じ Mac で動かす
 2. studio でカットと字幕を直し、「書き出し」を押す
 3. Premiere にプロジェクトが開き、`output/<動画名>/topic_XX/` に .prproj が保存される
 
@@ -55,11 +55,25 @@ Premiere が開いていないときは依頼が待ちになり、Premiere を�
 
 ## 導入（Mac）
 
-1. このリポジトリを clone する（movie-editer の隣など）
-2. `./scripts/install-mac.sh` を実行する（拡張を `~/Library/Application Support/Adobe/CEP/extensions/movie-editer` にコピーし、署名していない拡張を読めるようにする）
-3. Premiere Pro を起動し直し、ウィンドウ ▸ エクステンション ▸ movie-editer でパネルを開く
+ふつうは [ME Hub](https://github.com/keigo-hisazumi/movie-editer-hub) で入れます（clone は要りません）。
 
-`git pull` で新しくしたら、もう一度 `install-mac.sh` を実行して Premiere を起動し直します。
+1. ME Hub の「準備」の「Premiere の拡張パネル」で「入れる」を押す（Releases の「最新版」の `movie-editer-premiere-panel.zip` を
+   `~/Library/Application Support/Adobe/CEP/extensions/movie-editer` に入れ、署名していない拡張を読めるようにする）
+2. Premiere Pro を起動し直し、ウィンドウ ▸ エクステンション ▸ movie-editer でパネルを開く
+
+新しい版が出ると、ME Hub の「準備」に「更新する」が出ます。入れたら Premiere を起動し直します。
+
+### Releases に置くもの
+
+main にマージするたびに、`.github/workflows/release.yml` が `extension/` の中身を zip にして、Releases の「最新版」（タグ `latest`）に
+`movie-editer-premiere-panel.zip` と `panel.json`（版・SHA-256・コミット）を置き直します。
+版は `extension/CSXS/manifest.xml` の `ExtensionBundleVersion` なので、パネルを変えたら上げます（上げないと ME Hub は更新を出しません）。
+
+### 手で入れるとき（開発用）
+
+1. このリポジトリを clone する
+2. `./scripts/install-mac.sh` を実行する（拡張をコピーし、署名していない拡張を読めるようにする）
+3. Premiere Pro を起動し直す
 Windows は `scripts/install-windows.ps1` で入りますが、serve が Mac にあると XML・字幕のパスが開けないので、いまは Mac だけで使います。
 
 ## 技術スタック
